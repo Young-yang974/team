@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>团队文化看板：荣誉墙 & 警示柱</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #f4f6fb;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+            line-height: 1.4;
+            color: #1e293b;
+            padding: 1rem;
+        }
+        body.screen-mode .card-operate,
+        body.screen-mode .btn-group-top,
+        body.screen-mode .modal {
+            display: none !important;
+        }
+        /* 大屏悬浮退出按钮 */
+        .exit-screen-float {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 0.6rem 1.2rem;
+            border-radius: 99px;
+            background: #4338ca;
+            color: #fff;
+            border: none;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(67, 56, 202, 0.3);
+            display: none;
+            z-index: 99;
+        }
+        body.screen-mode .exit-screen-float {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .dashboard {
+            max-width: 1440px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        .header h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .header h1 i {
+            color: #3b82f6;
+            font-size: 1.6rem;
+        }
+        .badge-note {
+            background: #eef2ff;
+            border-radius: 40px;
+            padding: 0.2rem 0.8rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.75rem;
+            color: #1e40af;
+            margin-top: 0.6rem;
+        }
+        .btn-group-top {
+            margin-top: 1rem;
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 0.4rem 0.8rem;
+            border-radius: 30px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-honor {
+            background: #fef3c7;
+            color: #b45309;
+        }
+        .btn-shame {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+        .btn-export {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .btn-import {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        .btn-screen {
+            background: #e0e7ff;
+            color: #4338ca;
+        }
+        .btn-clear {
+            background: #e2e8f0;
+            color: #334155;
+        }
+        .two-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+        .wall-section {
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 12px 25px -8px rgba(0,0,0,0.08);
+            overflow: hidden;
+            height: fit-content;
+        }
+        .section-header {
+            padding: 1.2rem 1.4rem 0.8rem;
+            border-bottom: 2px solid;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+        }
+        .title-area {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .title-area i {
+            font-size: 1.6rem;
+        }
+        .title-area h2 {
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+        .stats {
+            background: #f1f5f9;
+            border-radius: 40px;
+            padding: 0.2rem 0.8rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .honor-header {
+            border-bottom-color: #fbbf24;
+            background: linear-gradient(to right, #fffaf0, #fff);
+        }
+        .honor-header .title-area i { color: #eab308; }
+        .honor-header .title-area h2 { color: #b45309; }
+        .shame-header {
+            border-bottom-color: #dc2626;
+            background: linear-gradient(to right, #fff5f5, #fff);
+        }
+        .shame-header .title-area i { color: #dc2626; }
+        .shame-header .title-area h2 { color: #991b1b; }
+        .card-list {
+            padding: 1.2rem 1.4rem 1.6rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .record-card {
+            border-radius: 1rem;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            border: 1px solid;
+            position: relative;
+        }
+        .honor-card {
+            border-color: #ffedd5;
+            background: linear-gradient(135deg, #fff, #fffdf7);
+        }
+        .shame-card {
+            border-color: #ffe4e4;
+            background: linear-gradient(135deg, #fff, #fffaf9);
+        }
+        .card-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .avatar-box {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+        .avatar-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .honor-card .avatar-box {
+            background: linear-gradient(145deg, #eef2ff, #e0e7ff);
+            color: #1e40af;
+        }
+        .shame-card .avatar-box {
+            background: #ffe4e4;
+            color: #b91c1c;
+        }
+        .name-title {
+            display: flex;
+            flex-direction: column;
+        }
+        .name {
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+        .role {
+            font-size: 0.68rem;
+            color: #64748b;
+        }
+        .badge {
+            font-size: 0.68rem;
+            font-weight: 600;
+            padding: 0.2rem 0.6rem;
+            border-radius: 30px;
+            border-left: 3px solid;
+        }
+        .honor-badge {
+            background: #fef3c7;
+            color: #b45309;
+            border-left-color: #f59e0b;
+        }
+        .shame-badge {
+            background: #fee2e2;
+            color: #b91c1c;
+            border-left-color: #ef4444;
+        }
+        .event-desc {
+            font-size: 0.85rem;
+            padding: 0.5rem 0.8rem;
+            border-radius: 0.8rem;
+            border-left: 3px solid;
+        }
+        .honor-card .event-desc {
+            background: #fffbeb;
+            border-left-color: #fbbf24;
+        }
+        .shame-card .event-desc {
+            background: #fff6f5;
+            border-left-color: #f97316;
+        }
+        .img-group {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .img-thumb {
+            width: 60px;
+            height: 60px;
+            border-radius: 6px;
+            object-fit: cover;
+            cursor: pointer;
+            border: 1px solid #e2e8f0;
+        }
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.68rem;
+            color: #5b6e8c;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .improve-plan {
+            color: #2c7a4d;
+            background: #e6f7ec;
+            padding: 0.15rem 0.6rem;
+            border-radius: 30px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .card-operate {
+            position: absolute;
+            top: 0.6rem;
+            right: 0.6rem;
+            display: flex;
+            gap: 6px;
+        }
+        .card-operate button {
+            border: none;
+            background: rgba(255,255,255,0.85);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 0.7rem;
+        }
+        /* 弹窗通用 */
+        .mask {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+        }
+        .mask-img {
+            background: rgba(0,0,0,0.85);
+            z-index: 1000;
+        }
+        .modal {
+            width: min(560px, 92vw);
+            max-height: 90vh;
+            overflow-y: auto;
+            background: #fff;
+            border-radius: 1.2rem;
+            padding: 1.5rem;
+        }
+        .img-preview-box {
+            max-width: 90vw;
+            max-height: 90vh;
+        }
+        .img-preview-box img {
+            max-width: 100%;
+            max-height: 85vh;
+        }
+        .modal h3 {
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .form-item {
+            margin-bottom: 0.9rem;
+        }
+        .form-item label {
+            display: block;
+            font-size: 0.85rem;
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+        .form-item input, .form-item textarea, .form-item select {
+            width: 100%;
+            padding: 0.5rem 0.7rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+        .upload-tip {
+            font-size: 0.7rem;
+            color: #64748b;
+            margin-top:4px;
+        }
+        .modal-btns {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 1.2rem;
+        }
+        .btn-submit {
+            background: #3b82f6;
+            color: white;
+        }
+        .btn-cancel {
+            background: #e2e8f0;
+        }
+        /* 响应式 飞书窄窗口适配 */
+        @media (max-width: 900px) {
+            .two-columns { grid-template-columns: 1fr; }
+        }
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.7rem;
+            color: #6c86a3;
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="header">
+        <h1><i class="fas fa-chalkboard-user"></i> 团队荣誉与警示看板</h1>
+        <div class="badge-note">
+            <i class="fas fa-medal"></i> 荣誉墙 · 标杆
+            <span style="margin:0 6px">|</span>
+            <i class="fas fa-triangle-exclamation"></i> 警示柱 · 反思
+        </div>
+        <div class="btn-group-top">
+            <button class="btn btn-honor" onclick="openModal('honor')"><i class="fas fa-plus"></i> 新增荣誉</button>
+            <button class="btn btn-shame" onclick="openModal('shame')"><i class="fas fa-plus"></i> 新增警示</button>
+            <button class="btn btn-export" onclick="exportCSV()"><i class="fas fa-file-export"></i> 导出全部CSV</button>
+            <button class="btn btn-import" onclick="openImportModal()"><i class="fas fa-file-import"></i> 导入CSV</button>
+            <button class="btn btn-screen" id="screenToggleBtn" onclick="toggleScreenMode()"><i class="fas fa-desktop"></i> 大屏展示</button>
+            <button class="btn btn-clear" onclick="clearAllData()"><i class="fas fa-trash"></i> 清空本地数据</button>
+        </div>
+    </div>
+
+    <div class="two-columns">
+        <!-- 荣誉墙 -->
+        <div class="wall-section">
+            <div class="section-header honor-header">
+                <div class="title-area"><i class="fas fa-trophy"></i><h2>荣 誉 墙</h2></div>
+                <div class="stats"><i class="fas fa-star"></i> <span id="honorCount">0</span> 项</div>
+            </div>
+            <div class="card-list" id="honorList"></div>
+        </div>
+        <!-- 警示柱 -->
+        <div class="wall-section">
+            <div class="section-header shame-header">
+                <div class="title-area"><i class="fas fa-skull-crossbones"></i><h2>警 示 柱</h2></div>
+                <div class="stats"><i class="fas fa-chart-simple"></i> <span id="shameCount">0</span> 项</div>
+            </div>
+            <div class="card-list" id="shameList"></div>
+        </div>
+    </div>
+
+    <footer>本地存储+CSV导入导出 · 支持图片上传预览 · 大屏只读模式 · 飞书网页内嵌适配</footer>
+</div>
+
+<!-- 大屏悬浮退出按钮 -->
+<button class="exit-screen-float" onclick="toggleScreenMode()">
+    <i class="fas fa-times"></i> 退出大屏模式（ESC键快捷退出）
+</button>
+
+<!-- 新增/编辑弹窗 -->
+<div class="mask" id="mask">
+    <div class="modal">
+        <h3 id="modalTitle"></h3>
+        <input type="hidden" id="editId">
+        <input type="hidden" id="modalType">
+        <div class="form-item">
+            <label>姓名</label>
+            <input type="text" id="name" placeholder="例如：张敏华">
+        </div>
+        <div class="form-item">
+            <label>岗位/部门</label>
+            <input type="text" id="role" placeholder="技术总监 · 架构组">
+        </div>
+        <div class="form-item">
+            <label>头像上传（可选）</label>
+            <input type="file" id="avatarUpload" accept="image/*">
+            <div class="upload-tip">上传员工头像，仅本地保存</div>
+        </div>
+        <div class="form-item">
+            <label>标签称号</label>
+            <input type="text" id="tag" placeholder="年度卓越领袖">
+        </div>
+        <div class="form-item">
+            <label>事件描述</label>
+            <textarea id="desc" rows="3" placeholder="详细事迹/问题说明"></textarea>
+        </div>
+        <div class="form-item">
+            <label>佐证图片（多张可多选）</label>
+            <input type="file" id="imgUpload" accept="image/*" multiple>
+            <div class="upload-tip">表彰截图、事故记录截图等</div>
+        </div>
+        <div class="form-item">
+            <label>发生时间</label>
+            <input type="text" id="date" placeholder="2025年1月 · 年度评优">
+        </div>
+        <div class="form-item">
+            <label>奖励/整改措施</label>
+            <input type="text" id="action" placeholder="奖金晋升 / 调岗培训">
+        </div>
+        <div class="modal-btns">
+            <button class="btn btn-cancel" onclick="closeModal()">取消</button>
+            <button class="btn btn-submit" onclick="saveItem()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- CSV导入弹窗 -->
+<div class="mask" id="importMask">
+    <div class="modal">
+        <h3><i class="fas fa-file-import" style="color:#1e40af"></i> 批量导入CSV文件</h3>
+        <div class="form-item">
+            <label>选择CSV文件</label>
+            <input type="file" id="csvFile" accept=".csv">
+            <div class="upload-tip">字段：type,name,role,tag,desc,date,action；type填honor/shame</div>
+        </div>
+        <div class="modal-btns">
+            <button class="btn btn-cancel" onclick="closeImportModal()">取消</button>
+            <button class="btn btn-submit" onclick="importCSV()">导入数据</button>
+        </div>
+    </div>
+</div>
+
+<!-- 大图预览弹窗 -->
+<div class="mask mask-img" id="imgMask" onclick="closeImgPreview()">
+    <div class="img-preview-box">
+        <img id="previewImg" src="" />
+    </div>
+</div>
+
+<script>
+// 本地存储key
+const STORAGE_KEY = "teamBoardData";
+let data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+    honor:[],
+    shame:[],
+    screenMode: false
+};
+let tempAvatar = "";
+let tempImages = [];
+
+// 页面初始化
+window.onload = function() {
+    render();
+    refreshScreenBtnText();
+    if(data.screenMode) document.body.classList.add("screen-mode");
+    // 图片上传监听
+    document.getElementById("avatarUpload").addEventListener("change", readAvatar);
+    document.getElementById("imgUpload").addEventListener("change", readImages);
+    // ESC按键退出大屏
+    document.addEventListener('keydown', function(e) {
+        if(e.key === 'Escape' && data.screenMode) {
+            toggleScreenMode();
+        }
+    })
+}
+
+// 切换大屏只读模式
+function toggleScreenMode() {
+    data.screenMode = !data.screenMode;
+    document.body.classList.toggle("screen-mode", data.screenMode);
+    refreshScreenBtnText();
+    saveData();
+}
+// 更新顶部按钮文字
+function refreshScreenBtnText() {
+    const btn = document.getElementById("screenToggleBtn");
+    if(data.screenMode) {
+        btn.innerHTML = `<i class="fas fa-edit"></i> 退出大屏`;
+    } else {
+        btn.innerHTML = `<i class="fas fa-desktop"></i> 大屏展示`;
+    }
+}
+
+// 读取头像
+function readAvatar(e) {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => tempAvatar = ev.target.result;
+    reader.readAsDataURL(file);
+}
+
+// 读取多张佐证图片
+function readImages(e) {
+    tempImages = [];
+    const files = Array.from(e.target.files);
+    files.forEach(file=>{
+        const reader = new FileReader();
+        reader.onload = ev => tempImages.push(ev.target.result);
+        reader.readAsDataURL(file);
+    })
+}
+
+// 渲染全部卡片
+function render() {
+    const honorWrap = document.getElementById("honorList");
+    const shameWrap = document.getElementById("shameList");
+    honorWrap.innerHTML = "";
+    shameWrap.innerHTML = "";
+    document.getElementById("honorCount").innerText = data.honor.length;
+    document.getElementById("shameCount").innerText = data.shame.length;
+
+    data.honor.forEach((item, idx)=> honorWrap.innerHTML += buildCard(item, idx, "honor"));
+    data.shame.forEach((item, idx)=> shameWrap.innerHTML += buildCard(item, idx, "shame"));
+}
+
+// 生成单条卡片HTML
+function buildCard(item, idx, type) {
+    let avatarHtml = "";
+    if(item.avatar) {
+        avatarHtml = `<img src="${item.avatar}" alt="头像">`;
+    } else {
+        avatarHtml = item.name.charAt(0);
+    }
+    let imgHtml = "";
+    if(item.images && item.images.length > 0) {
+        imgHtml = `<div class="img-group">`;
+        item.images.forEach(src=>{
+            imgHtml += `<img class="img-thumb" src="${src}" onclick="openImgPreview('${src}')">`;
+        })
+        imgHtml += `</div>`;
+    }
+    return `
+    <div class="record-card ${type}-card">
+        <div class="card-operate">
+            <button onclick="editItem('${type}',${idx})"><i class="fas fa-edit"></i></button>
+            <button onclick="delItem('${type}',${idx})"><i class="fas fa-trash"></i></button>
+        </div>
+        <div class="card-meta">
+            <div class="user-info">
+                <div class="avatar-box">${avatarHtml}</div>
+                <div class="name-title">
+                    <span class="name">${item.name}</span>
+                    <span class="role">${item.role}</span>
+                </div>
+            </div>
+            <div class="badge ${type}-badge">${item.tag}</div>
+        </div>
+        <div class="event-desc">${item.desc}</div>
+        ${imgHtml}
+        <div class="card-footer">
+            <span class="date"><i class="far fa-calendar-alt"></i> ${item.date}</span>
+            <span class="improve-plan"><i class="fas ${type==='honor'?'fa-gem':'fa-chalkboard-user'}"></i> ${item.action}</span>
+        </div>
+    </div>`
+}
+
+// 大图预览
+function openImgPreview(src) {
+    document.getElementById("previewImg").src = src;
+    document.getElementById("imgMask").style.display = "flex";
+}
+function closeImgPreview() {
+    document.getElementById("imgMask").style.display = "none";
+}
+
+// 打开新增/编辑弹窗
+function openModal(type, editIdx=null) {
+    document.getElementById("mask").style.display = "flex";
+    document.getElementById("modalType").value = type;
+    document.getElementById("editId").value = editIdx;
+    // 清空表单临时图片
+    tempAvatar = "";
+    tempImages = [];
+    document.getElementById("avatarUpload").value = "";
+    document.getElementById("imgUpload").value = "";
+    document.getElementById("name").value = "";
+    document.getElementById("role").value = "";
+    document.getElementById("tag").value = "";
+    document.getElementById("desc").value = "";
+    document.getElementById("date").value = "";
+    document.getElementById("action").value = "";
+
+    const titleDom = document.getElementById("modalTitle");
+    if(editIdx === null) {
+        titleDom.innerHTML = type==="honor"
+            ? `<i class="fas fa-trophy" style="color:#eab308"></i> 新增荣誉记录`
+            : `<i class="fas fa-triangle-exclamation" style="color:#dc2626"></i> 新增警示记录`;
+    } else {
+        const target = data[type][editIdx];
+        titleDom.innerHTML = type==="honor"
+            ? `<i class="fas fa-trophy" style="color:#eab308"></i> 编辑荣誉记录`
+            : `<i class="fas fa-triangle-exclamation" style="color:#dc2626"></i> 编辑警示记录`;
+        document.getElementById("name").value = target.name;
+        document.getElementById("role").value = target.role;
+        document.getElementById("tag").value = target.tag;
+        document.getElementById("desc").value = target.desc;
+        document.getElementById("date").value = target.date;
+        document.getElementById("action").value = target.action;
+        tempAvatar = target.avatar || "";
+        tempImages = target.images || [];
+    }
+}
+
+function closeModal() {
+    document.getElementById("mask").style.display = "none";
+}
+
+// 保存记录
+function saveItem() {
+    const type = document.getElementById("modalType").value;
+    const editIdx = document.getElementById("editId").value;
+    const item = {
+        name: document.getElementById("name").value.trim(),
+        role: document.getElementById("role").value.trim(),
+        tag: document.getElementById("tag").value.trim(),
+        desc: document.getElementById("desc").value.trim(),
+        date: document.getElementById("date").value.trim(),
+        action: document.getElementById("action").value.trim(),
+        avatar: tempAvatar,
+        images: [...tempImages]
+    }
+    if(!item.name || !item.desc) {
+        alert("姓名和事件描述不能为空");
+        return;
+    }
+    if(editIdx === "null") {
+        data[type].push(item);
+    } else {
+        data[type][Number(editIdx)] = item;
+    }
+    saveData();
+    render();
+    closeModal();
+}
+
+// 删除条目
+function delItem(type, idx) {
+    if(!confirm("确定删除这条记录？图片将一并清除")) return;
+    data[type].splice(idx,1);
+    saveData();
+    render();
+}
+
+// 本地持久化
+function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+// 清空全部数据
+function clearAllData() {
+    if(!confirm("确认清空所有荣誉、警示记录，图片全部丢失，不可恢复？")) return;
+    data = {honor:[], shame:[], screenMode: data.screenMode};
+    saveData();
+    render();
+}
+
+// ========== CSV导出功能 ==========
+function exportCSV() {
+    let csv = "type,name,role,tag,desc,date,action\n";
+    data.honor.forEach(item=>{
+        const line = [
+            "honor",item.name,item.role,item.tag,item.desc,item.date,item.action
+        ].map(v=> `"${String(v).replace(/"/g,'""')}"`).join(",");
+        csv += line + "\n";
+    })
+    data.shame.forEach(item=>{
+        const line = [
+            "shame",item.name,item.role,item.tag,item.desc,item.date,item.action
+        ].map(v=> `"${String(v).replace(/"/g,'""')}"`).join(",");
+        csv += line + "\n";
+    })
+    const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "团队看板数据.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+// ========== CSV批量导入 ==========
+function openImportModal() {
+    document.getElementById("csvFile").value = "";
+    document.getElementById("importMask").style.display = "flex";
+}
+function closeImportModal() {
+    document.getElementById("importMask").style.display = "none";
+}
+function importCSV() {
+    const file = document.getElementById("csvFile").files[0];
+    if(!file) {
+        alert("请选择CSV文件");
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = ev=>{
+        const text = ev.target.result;
+        const rows = text.split("\n").filter(r=>r.trim());
+        if(rows.length <= 1) {
+            alert("文件无有效数据");
+            return;
+        }
+        let addNum = 0;
+        for(let i=1; i<rows.length; i++) {
+            const row = rows[i];
+            const cells = row.match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g) || [];
+            const type = cells[0]?.replace(/"/g,"");
+            const name = cells[1]?.replace(/"/g,"");
+            const role = cells[2]?.replace(/"/g,"");
+            const tag = cells[3]?.replace(/"/g,"");
+            const desc = cells[4]?.replace(/"/g,"");
+            const date = cells[5]?.replace(/"/g,"");
+            const action = cells[6]?.replace(/"/g,"");
+            if(!name || !desc) continue;
+            const obj = {name,role,tag,desc,date,action,avatar:"",images:[]};
+            if(type === "honor") data.honor.push(obj);
+            if(type === "shame") data.shame.push(obj);
+            addNum++;
+        }
+        saveData();
+        render();
+        closeImportModal();
+        alert(`导入完成，新增${addNum}条记录（图片无法批量导入，需手动上传）`);
+    }
+    reader.readAsText(file);
+}
+</script>
+</body>
+</html>
